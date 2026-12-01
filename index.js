@@ -100,6 +100,16 @@ app.get('/', asyncRoute(async (req, res) => {
 // /tos 하위 라우터 — 봇 목록, 개별 문서, RAW
 const tosRouter = express.Router();
 
+// 이름이 바뀐 봇의 옛 주소 — /tos/sentinel/... → /tos/narin/...
+const RENAMED_BOTS = { sentinel: 'narin' };
+tosRouter.use((req, res, next) => {
+  const m = req.path.match(/^\/([^/]+)(\/.*)?$/);
+  const to = m && RENAMED_BOTS[m[1]];
+  if (!to) return next();
+  const q = req.originalUrl.indexOf('?');
+  res.redirect(302, `${req.baseUrl}/${to}${m[2] || ''}${q >= 0 ? req.originalUrl.slice(q) : ''}`);
+});
+
 // 목록 — GET /tos
 tosRouter.get('/', asyncRoute(async (req, res) => {
   const bots = await getBots();
